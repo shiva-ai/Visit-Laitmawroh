@@ -815,7 +815,7 @@ export function OwnerConsole() {
               <div className="admin-list">
                 {products.map((product) => (
                   <article className="admin-product-row" key={product.id}>
-                    <div className="admin-product-thumb">{product.image_url ? <Image src={product.image_url} alt="" fill sizes="64px" /> : <Package size={20} />}</div>
+                    <div className="admin-product-thumb">{product.image_url ? <Image src={product.image_url} alt={product.name} fill sizes="64px" /> : <Package size={20} />}</div>
                     <div className="admin-row-copy">
                       <strong>{product.name}</strong>
                       <span>₹{product.price} · {product.in_stock ? "In stock" : "Out of stock"}</span>

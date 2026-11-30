@@ -237,7 +237,7 @@ export default async function Home() {
           </div>
           <div className="section-aside">
             <p>{trek.description}</p>
-            <Link className="text-link" href="/trek">
+            <Link className="text-link" href="/wei-kyllang-trek">
               Get to know the trail <ArrowUpRight size={15} />
             </Link>
           </div>

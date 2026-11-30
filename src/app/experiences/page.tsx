@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Village evenings & experiences",
   description:
     "Stay in a village homestay, enjoy stargazing, and experience Khasi Hills life near Shillong.",
+  alternates: { canonical: "/experiences" },
 };
 
 const icons = [Moon, Users, Utensils];

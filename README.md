@@ -7,7 +7,7 @@ The interface follows the supplied Stitch designs: warm off-white, jungle green,
 ## What is included
 
 - Next.js App Router, TypeScript, Tailwind CSS, and responsive customer pages.
-- Home, trek and packages, experiences, village shop and product details, and village pages.
+- Home, dedicated Wei Kyllang trek SEO landing page, trek and packages, experiences, village shop and product details, and village pages.
 - GSAP + ScrollTrigger day-to-night scroll scene, Framer Motion trail route, and Lenis smooth scrolling. Reduced-motion and low-power devices skip the heavier effects.
 - Enquiry form with validation, honeypot, a Supabase-backed per-IP rate limit, database persistence, and WhatsApp hand-off.
 - Supabase Auth owner sign-in, RLS-protected editing, media uploads, product availability, enquiry status, and site settings.

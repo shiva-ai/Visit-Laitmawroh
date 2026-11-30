@@ -3,11 +3,12 @@ import { connection } from "next/server";
 import { SiteShell } from "@/components/site-shell";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { getPackages, getSiteSettings } from "@/lib/content";
-import { COOPERATIVE_NAME } from "@/lib/site";
+import { COOPERATIVE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://weikyllang.com"),
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "/" },
   title: {
     default: `${COOPERATIVE_NAME} — Hills & Stars`,
     template: `%s | ${COOPERATIVE_NAME}`,

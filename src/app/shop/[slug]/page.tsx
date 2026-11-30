@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowUpRight, HeartHandshake } from "lucide-react";
 import { MediaImage } from "@/components/media-image";
 import { OrderProductButton } from "@/components/order-product-button";
 import { getProducts, getSiteSettings } from "@/lib/content";
-import { COOPERATIVE_NAME, formatPrice } from "@/lib/site";
+import { absoluteUrl, COOPERATIVE_NAME, formatPrice } from "@/lib/site";
 import { serializeJsonLd } from "@/lib/structured-data";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -23,6 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: product.name,
     description: product.description,
+    alternates: { canonical: `/shop/${product.slug}` },
     openGraph: { title: product.name, description: product.description, type: "website" },
   };
 }
@@ -74,7 +75,7 @@ async function ProductDetail({ params }: Props) {
             availability: product.in_stock
               ? "https://schema.org/InStock"
               : "https://schema.org/OutOfStock",
-            url: `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://weikyllang.com"}/shop/${product.slug}`,
+            url: absoluteUrl(`/shop/${product.slug}`),
           },
         }),
   };

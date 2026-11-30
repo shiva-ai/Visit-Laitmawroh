@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Our village",
   description:
     "Meet the village cooperative, find your way from Shillong, and see how your visit supports Khasi Hills families.",
+  alternates: { canonical: "/village" },
 };
 
 export default async function VillagePage() {

@@ -180,7 +180,7 @@ export function SiteShell({
         </button>
 
         <nav className={`main-nav${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
-          <Link href="/trek" onClick={() => setMenuOpen(false)}>The trek</Link>
+          <Link href="/wei-kyllang-trek" onClick={() => setMenuOpen(false)}>The trek</Link>
           <Link href="/experiences" onClick={() => setMenuOpen(false)}>Experiences</Link>
           <Link href="/shop" onClick={() => setMenuOpen(false)}>Village shop</Link>
           <Link href="/village" onClick={() => setMenuOpen(false)}>Our village</Link>
@@ -206,7 +206,7 @@ export function SiteShell({
           </div>
           <div className="footer-links">
             <span className="eyebrow">Explore</span>
-            <Link href="/trek">The waterfall trail</Link>
+            <Link href="/wei-kyllang-trek">Wei Kyllang trek</Link>
             <Link href="/experiences">Village experiences</Link>
             <Link href="/shop">Shop the harvest</Link>
           </div>

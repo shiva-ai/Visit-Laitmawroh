@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "The Wei Kyllang waterfall trail",
   description:
     "Meet a local guide and follow a forest trail to Wei Kyllang waterfall and pool in Meghalaya.",
+  alternates: { canonical: "/trek" },
 };
 
 const trekExperienceSlides: SlideshowSlide[] = [

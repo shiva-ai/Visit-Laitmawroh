@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "The village shop",
   description:
     "Meet the makers behind small-batch potato chips and Khasi orange squash from our village cooperative.",
+  alternates: { canonical: "/shop" },
 };
 
 export default async function ShopPage() {
