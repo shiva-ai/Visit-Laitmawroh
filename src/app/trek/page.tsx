@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "@/components/site-link";
 import { ArrowLeft, ArrowUpRight, Backpack, Clock3, Footprints, ShieldCheck } from "lucide-react";
 import { EnquiryButton } from "@/components/enquiry-button";
-import { HomepageSlideshow, type SlideshowSlide } from "@/components/homepage-slideshow";
+import { HomepageSlideshow } from "@/components/homepage-slideshow";
 import { MediaImage } from "@/components/media-image";
 import { getPackagePriceUnit, getPackages, getTrek } from "@/lib/content";
 import { formatPrice } from "@/lib/site";
+import { trekExperienceSlides } from "@/lib/trek-media";
 
 export const metadata: Metadata = {
   title: "The Wei Kyllang waterfall trail",
@@ -13,46 +14,6 @@ export const metadata: Metadata = {
     "Meet a local guide and follow a forest trail to Wei Kyllang waterfall and pool in Meghalaya.",
   alternates: { canonical: "/trek" },
 };
-
-const trekExperienceSlides: SlideshowSlide[] = [
-  {
-    type: "image",
-    src: "/images/wei-kyllang-trail-walk.jpeg",
-    alt: "Visitors walking together along the Wei Kyllang trail",
-    caption: "The trail through the hills",
-  },
-  {
-    type: "image",
-    src: "/images/wei-kyllang-waterfall-wide.jpeg",
-    alt: "Wei Kyllang waterfall cascading into the forest pool",
-    caption: "The waterfall",
-  },
-  {
-    type: "image",
-    src: "/images/wei-kyllang-rainbow-pool.jpeg",
-    alt: "A rainbow over the clear pool below Wei Kyllang waterfall",
-    caption: "A rainbow at the pool",
-  },
-  {
-    type: "image",
-    src: "/images/wei-kyllang-pool-overlook.jpeg",
-    alt: "Sunlit view over Wei Kyllang pool, surrounded by forest",
-    caption: "The pool from above",
-  },
-  {
-    type: "image",
-    src: "/images/wei-kyllang-waterfall-rocks.jpeg",
-    alt: "The waterfall and rocks along the Wei Kyllang trail",
-    caption: "Along the water",
-  },
-  {
-    type: "video",
-    src: "/videos/wei-kyllang-trek.mp4",
-    poster: "/images/wei-kyllang-waterfall-wide.jpeg",
-    alt: "Video from the Wei Kyllang waterfall trek",
-    durationMs: 8000,
-  },
-];
 
 export default async function TrekPage() {
   const [trek, packages] = await Promise.all([getTrek(), getPackages()]);

@@ -3791,14 +3791,14 @@ button {
   text-underline-offset: 3px;
 }
 
-.trek-seo-image {
-  position: relative;
+.trek-seo-gallery {
   width: 100%;
   max-width: 980px;
-  aspect-ratio: 16 / 8;
   align-self: center;
-  overflow: hidden;
-  background: #19382f;
+}
+
+.trek-seo-gallery .route-heading {
+  margin-bottom: 20px;
 }
 
 .trek-seo-faqs {
@@ -4737,10 +4737,6 @@ button {
 
   .trek-seo-content {
     gap: 34px;
-  }
-
-  .trek-seo-image {
-    aspect-ratio: 4 / 3;
   }
 
   .trek-seo-booking {

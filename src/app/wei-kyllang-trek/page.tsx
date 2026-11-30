@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "@/components/site-link";
 import { ArrowLeft, ArrowUpRight, Clock3, Footprints, ShieldCheck } from "lucide-react";
 import { EnquiryButton } from "@/components/enquiry-button";
+import { HomepageSlideshow } from "@/components/homepage-slideshow";
 import { MediaImage } from "@/components/media-image";
 import { getPackagePriceUnit, getPackages, getTrek } from "@/lib/content";
 import { absoluteUrl, COOPERATIVE_NAME, formatPrice } from "@/lib/site";
 import { serializeJsonLd } from "@/lib/structured-data";
+import { trekPhotoSlides } from "@/lib/trek-media";
 
 export const metadata: Metadata = {
   title: {
@@ -181,10 +183,18 @@ export default async function WeiKyllangTrekPage() {
           </article>
         </section>
 
-        <section className="trek-seo-image">
-          <MediaImage
-            src="/images/wei-kyllang-waterfall-wide.jpeg"
-            alt="Wei Kyllang waterfall flowing into a forest pool in Meghalaya"
+        <section className="trek-seo-gallery">
+          <div className="route-heading">
+            <div>
+              <span className="eyebrow">On the way to Wei Kyllang</span>
+              <h2>The trail, in pictures.</h2>
+            </div>
+          </div>
+          <HomepageSlideshow
+            className="trek-experience-slideshow"
+            slides={trekPhotoSlides}
+            label="Photos from the Wei Kyllang trek"
+            interval={2000}
           />
         </section>
 
