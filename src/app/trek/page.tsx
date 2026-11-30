@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site-link";
 import { ArrowLeft, ArrowUpRight, Backpack, Clock3, Footprints, ShieldCheck } from "lucide-react";
 import { EnquiryButton } from "@/components/enquiry-button";
 import { HomepageSlideshow, type SlideshowSlide } from "@/components/homepage-slideshow";

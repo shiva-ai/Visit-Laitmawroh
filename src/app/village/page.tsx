@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site-link";
 import { ArrowLeft, ArrowUpRight, CarFront, Sprout } from "lucide-react";
 import { getGalleryMedia } from "@/lib/content";
 import { MediaImage } from "@/components/media-image";

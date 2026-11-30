@@ -106,6 +106,61 @@ button {
   backdrop-filter: blur(14px);
 }
 
+.site-navigation-status {
+  position: fixed;
+  z-index: 60;
+  top: 88px;
+  right: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 15px;
+  border: 1px solid rgb(31 77 58 / 15%);
+  border-radius: 999px;
+  background: var(--paper-light);
+  box-shadow: 0 8px 26px rgb(28 28 22 / 12%);
+  color: var(--green);
+  font-size: 11px;
+}
+
+.site-navigation-spinner,
+.page-loading-spinner {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  border: 2px solid rgb(31 77 58 / 22%);
+  border-top-color: var(--green);
+  border-radius: 50%;
+  animation: navigation-spin 700ms linear infinite;
+}
+
+.page-loading {
+  display: grid;
+  min-height: 55vh;
+  place-items: center;
+  color: var(--green);
+  font-size: 12px;
+}
+
+.page-loading > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@keyframes navigation-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-navigation-spinner,
+  .page-loading-spinner {
+    animation: none;
+  }
+}
+
 .brand-lockup {
   display: inline-flex;
   align-items: center;
@@ -3700,6 +3755,13 @@ button {
   gap: 48px;
 }
 
+.trek-seo-content > .trek-facts {
+  width: 100%;
+  max-width: 980px;
+  align-self: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .trek-seo-intro {
   max-width: 760px;
   margin: 0 auto;
@@ -4181,6 +4243,85 @@ button {
   text-align: center;
 }
 
+.recommended-stays {
+  margin-top: 86px;
+  padding-top: 64px;
+  border-top: 1px solid var(--line);
+}
+
+.stay-section-intro {
+  margin-bottom: 32px;
+}
+
+.recommended-stay-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.recommended-stay-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--paper-light);
+}
+
+.stay-gallery {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: #203353;
+}
+
+.stay-gallery .homepage-slideshow-slide {
+  transition-duration: 350ms;
+}
+
+.stay-gallery .homepage-slideshow-controls {
+  top: 14px;
+  bottom: auto;
+}
+
+.stay-gallery .homepage-slideshow-caption {
+  right: 16px;
+  bottom: 14px;
+  left: 16px;
+  overflow: hidden;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recommended-stay-copy {
+  padding: 23px;
+}
+
+.recommended-stay-heading h3 {
+  margin: 0 0 8px;
+  color: var(--green);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 500;
+}
+
+.recommended-stay-rate {
+  margin: 0;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.recommended-stay-description {
+  min-height: 42px;
+  margin: 12px 0 18px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.75;
+}
+
+.recommended-stay-copy .button {
+  text-decoration: none;
+}
+
 .shop-page-body {
   background: var(--paper);
 }
@@ -4586,6 +4727,10 @@ button {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .trek-seo-content > .trek-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .trek-experience-slideshow {
     aspect-ratio: 4 / 3;
   }
@@ -4604,6 +4749,10 @@ button {
   }
 
   .experience-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .recommended-stay-grid {
     grid-template-columns: 1fr;
   }
 

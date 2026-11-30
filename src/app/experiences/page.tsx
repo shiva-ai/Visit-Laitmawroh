@@ -1,7 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, CirclePlay, Moon, Utensils, Users } from "lucide-react";
+import Link from "@/components/site-link";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  CirclePlay,
+  Moon,
+  Phone,
+  Utensils,
+  Users,
+} from "lucide-react";
+import { HomepageSlideshow, type SlideshowSlide } from "@/components/homepage-slideshow";
 import { MediaImage } from "@/components/media-image";
+import { EnquiryButton } from "@/components/enquiry-button";
 import { getExperiencePhoto, getExperiences } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -12,6 +22,75 @@ export const metadata: Metadata = {
 };
 
 const icons = [Moon, Users, Utensils];
+
+const recommendedStays: {
+  name: string;
+  description: string;
+  galleryLabel: string;
+  rate: string;
+  contact: "property" | "cooperative";
+  actionLabel: string;
+  slides: SlideshowSlide[];
+}[] = [
+  {
+    name: "S.G. Homestay",
+    description:
+      "A guest room at S.G. Homestay & Restaurant. Contact the property directly to check availability and booking details.",
+    galleryLabel: "S.G. Homestay photos",
+    rate: "₹1,200 / night",
+    contact: "property",
+    actionLabel: "Call +91 76418 33700",
+    slides: [
+      {
+        type: "image",
+        src: "/images/stays/sg-homestay-bedroom.png",
+        alt: "Guest bedroom at S.G. Homestay.",
+        caption: "Bedroom",
+      },
+      {
+        type: "image",
+        src: "/images/stays/sg-homestay-exterior.png",
+        alt: "S.G. Homestay and Restaurant sign above the property entrance.",
+        caption: "Homestay sign",
+      },
+    ],
+  },
+  {
+    name: "Pine Paradise Resort",
+    description:
+      "Cottage-style accommodation and a restaurant in a green hillside setting. Ask the cooperative about rates and availability.",
+    galleryLabel: "Pine Paradise Resort photos",
+    rate: "Ask about rates & availability",
+    contact: "cooperative",
+    actionLabel: "Enquire on WhatsApp",
+    slides: [
+      {
+        type: "image",
+        src: "/images/stays/pine-paradise-dining.png",
+        alt: "Dining table inside Pine Paradise Resort's restaurant.",
+        caption: "Dining",
+      },
+      {
+        type: "image",
+        src: "/images/stays/pine-paradise-restaurant.png",
+        alt: "The restaurant interior at Pine Paradise Resort.",
+        caption: "Restaurant",
+      },
+      {
+        type: "image",
+        src: "/images/stays/pine-paradise-cottage.png",
+        alt: "Raised cottage with a white fence at Pine Paradise Resort.",
+        caption: "Cottage",
+      },
+      {
+        type: "image",
+        src: "/images/stays/pine-paradise-a-frame.png",
+        alt: "A-frame cottage among trees at Pine Paradise Resort.",
+        caption: "A-frame cottage",
+      },
+    ],
+  },
+];
 
 function getEmbedUrl(url: string | null, type: string | null) {
   if (!url || !type) return null;
@@ -117,6 +196,54 @@ export default async function ExperiencesPage() {
         {experiences.length === 0 && (
           <p className="empty-note">Our village team is adding new experiences. Check back soon.</p>
         )}
+        <section className="recommended-stays" aria-labelledby="recommended-stays-title">
+          <div className="page-intro-row stay-section-intro">
+            <div>
+              <span className="eyebrow">Stay a little longer</span>
+              <h2 id="recommended-stays-title">Recommended<br /><em>stays.</em></h2>
+            </div>
+            <p>
+              Browse local accommodation and contact the right person to ask
+              about your dates.
+            </p>
+          </div>
+          <div className="recommended-stay-grid">
+            {recommendedStays.map((stay) => {
+              const isCooperativeEnquiry = stay.contact === "cooperative";
+              return (
+                <article className="recommended-stay-card" key={stay.name}>
+                  <HomepageSlideshow
+                    className="stay-gallery"
+                    slides={stay.slides}
+                    label={stay.galleryLabel}
+                    interval={2000}
+                  />
+                  <div className="recommended-stay-copy">
+                    <div className="recommended-stay-heading">
+                      <h3>{stay.name}</h3>
+                      <p className="recommended-stay-rate">{stay.rate}</p>
+                    </div>
+                    <p className="recommended-stay-description">{stay.description}</p>
+                    {isCooperativeEnquiry ? (
+                      <EnquiryButton
+                        packageName={stay.name}
+                        className="button button-dark"
+                      >
+                        {stay.actionLabel}
+                        <ArrowUpRight size={15} aria-hidden="true" />
+                      </EnquiryButton>
+                    ) : (
+                      <a className="button button-dark" href="tel:+917641833700">
+                        <Phone size={15} aria-hidden="true" />
+                        {stay.actionLabel}
+                      </a>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
       </section>
     </main>
   );
