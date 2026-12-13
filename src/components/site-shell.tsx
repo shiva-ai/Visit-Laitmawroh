@@ -4,6 +4,7 @@ import Link from "@/components/site-link";
 import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
+  FileSpreadsheet,
   Menu,
   MessageCircle,
   X,
@@ -19,7 +20,11 @@ import {
   useState,
 } from "react";
 import type { Package, SiteSettings } from "@/lib/content";
-import { COOPERATIVE_LOGO_PATH, COOPERATIVE_NAME } from "@/lib/site";
+import {
+  COOPERATIVE_LOGO_PATH,
+  COOPERATIVE_NAME,
+  INVENTORY_WORKBOOK_URL,
+} from "@/lib/site";
 
 type EnquiryContextValue = {
   openEnquiry: (packageName?: string) => void;
@@ -210,11 +215,12 @@ export function SiteShell({
             <Link href="/experiences">Village experiences</Link>
             <Link href="/shop">Shop the harvest</Link>
             <a
-              href="https://docs.google.com/spreadsheets/d/1nLmMMc2ZBGszrfHHh8DNS-gl101xlaUV/preview"
+              href={INVENTORY_WORKBOOK_URL}
               target="_blank"
               rel="noopener noreferrer"
             >
-              Operations Management workbook <ArrowUpRight size={13} />
+              Inventory Management Workbook{" "}
+              <FileSpreadsheet size={13} color="#21a366" aria-hidden="true" />
             </a>
           </div>
           <div className="footer-links">

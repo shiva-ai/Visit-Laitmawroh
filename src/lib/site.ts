@@ -1,5 +1,7 @@
 export const COOPERATIVE_NAME = "Laitmawroh Ramkheng Village Cooperative";
 export const COOPERATIVE_LOGO_PATH = "/images/laitmawroh-ramkheng-logo.png";
+export const INVENTORY_WORKBOOK_URL =
+  "https://docs.google.com/spreadsheets/d/1nLmMMc2ZBGszrfHHh8DNS-gl101xlaUV/preview";
 export const SITE_URL =
   (process.env.NEXT_PUBLIC_SITE_URL || "https://visit-laitmawroh.vercel.app").replace(/\/+$/, "");
 

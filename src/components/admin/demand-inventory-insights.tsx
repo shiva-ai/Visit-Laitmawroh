@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import {
   BarChart3,
   ChevronRight,
+  FileSpreadsheet,
   HelpCircle,
   LockKeyhole,
   PackageCheck,
@@ -13,6 +14,7 @@ import {
   TrendingUp,
   UploadCloud,
 } from "lucide-react";
+import { INVENTORY_WORKBOOK_URL } from "@/lib/site";
 
 const styles = new Proxy(
   {} as Record<string, string>,
@@ -415,6 +417,15 @@ export function DemandInventoryInsights() {
               </span>
             </div>
             <div className={styles.actions}>
+              <a
+                className={styles.workbookButton}
+                href={INVENTORY_WORKBOOK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <FileSpreadsheet size={15} aria-hidden="true" />
+                Inventory Management Workbook
+              </a>
               <button type="button" onClick={() => setIsHindi((value) => !value)}>
                 {isHindi ? "हिं / EN" : "EN / हिं"}
               </button>

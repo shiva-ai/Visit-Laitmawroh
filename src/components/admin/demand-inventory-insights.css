@@ -62,6 +62,7 @@
 .ownerBadge,
 .monthBadge,
 .actions button,
+.actions .workbookButton,
 .helpButton,
 .tabs button {
   border-radius: 999px;
@@ -81,10 +82,22 @@
 }
 
 .actions button,
+.actions .workbookButton,
 .helpButton {
   min-height: 40px;
   padding: 8px 14px;
   cursor: pointer;
+}
+
+.actions .workbookButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.actions .workbookButton svg {
+  color: #21a366;
 }
 
 .titleRow {
