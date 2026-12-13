@@ -12,7 +12,6 @@ import {
   Sparkles,
   TrendingDown,
   TrendingUp,
-  UploadCloud,
 } from "lucide-react";
 import { INVENTORY_WORKBOOK_URL } from "@/lib/site";
 
@@ -23,6 +22,11 @@ const styles = new Proxy(
 
 type Sku = "CH-50" | "PK-200" | "JM-200";
 type Method = "naive" | "sma3" | "wma" | "ses" | "holt" | "linear";
+type JanuaryForecast = {
+  actual: number;
+  method: Method;
+  forecast: number;
+};
 
 type Product = {
   sku: Sku;
@@ -194,11 +198,6 @@ function evaluateProduct(product: Product, series: number[], alpha: number, beta
   );
   const baselineSs = 1.65 * sd * Math.sqrt(product.lead / 30);
   const baselineRop = daily * product.lead + baselineSs;
-  const maxBatch = Math.floor(0.5 * product.shelf * daily);
-  const optimisedQ = Math.min(eoq, maxBatch);
-  const optimisedSs =
-    1.65 * winner.rmse * Math.sqrt(product.lead / 30);
-  const optimisedRop = daily * product.lead + optimisedSs;
 
   function makePolicy(
     qValue: number,
@@ -236,7 +235,6 @@ function evaluateProduct(product: Product, series: number[], alpha: number, beta
   }
 
   const baseline = makePolicy(eoq, baselineSs, baselineRop);
-  const optimised = makePolicy(optimisedQ, optimisedSs, optimisedRop);
 
   const grid: { a: number; b: number; mape: number }[][] = [];
   let bestHolt = { a: 0.5, b: 0.3, mape: Number.POSITIVE_INFINITY };
@@ -269,7 +267,6 @@ function evaluateProduct(product: Product, series: number[], alpha: number, beta
     monthlyStdDev: sd,
     holdingCostPerUnit: holding,
     baseline,
-    optimised,
     grid,
     bestHolt,
   };
@@ -292,8 +289,13 @@ export function DemandInventoryInsights() {
     "JM-200": PRODUCTS["JM-200"].opening,
   });
   const [months, setMonths] = useState([...BASE_MONTHS]);
-  const [entryMonth, setEntryMonth] = useState("Dec-26");
-  const [entryUnits, setEntryUnits] = useState("");
+  const [decemberSales, setDecemberSales] = useState<Record<Sku, string>>({
+    "CH-50": "",
+    "PK-200": "",
+    "JM-200": "",
+  });
+  const [januaryForecasts, setJanuaryForecasts] =
+    useState<Record<Sku, JanuaryForecast> | null>(null);
   const [status, setStatus] = useState("");
 
   const evaluations = useMemo(
@@ -316,17 +318,58 @@ export function DemandInventoryInsights() {
     setActiveSku(sku);
   }
 
-  function saveEntry(event: FormEvent) {
+  function calculateJanuaryForecast(event: FormEvent) {
     event.preventDefault();
-    const units = Number.parseInt(entryUnits, 10);
-    if (!Number.isFinite(units) || units < 0) return;
-    setSeries((current) => ({
-      ...current,
-      [activeSku]: [...current[activeSku], units],
-    }));
-    setMonths((current) => [...current, entryMonth.trim() || "Dec-26"]);
-    setStatus(`Updated ${units} units for ${activeSku} (${entryMonth || "Dec-26"}).`);
-    setEntryUnits("");
+    const actuals = {
+      "CH-50": Number(decemberSales["CH-50"]),
+      "PK-200": Number(decemberSales["PK-200"]),
+      "JM-200": Number(decemberSales["JM-200"]),
+    };
+    if (
+      productSkus.some(
+        (sku) =>
+          decemberSales[sku].trim() === "" ||
+          !Number.isInteger(actuals[sku]) ||
+          actuals[sku] < 0,
+      )
+    ) {
+      setStatus("Enter a non-negative whole-number sales value for all three products.");
+      return;
+    }
+
+    const hasDecemberSales = months[months.length - 1] === "Dec-26";
+    const updatedSeries = (sku: Sku) =>
+      hasDecemberSales
+        ? [...series[sku].slice(0, -1), actuals[sku]]
+        : [...series[sku], actuals[sku]];
+    const nextSeries: Record<Sku, number[]> = {
+      "CH-50": updatedSeries("CH-50"),
+      "PK-200": updatedSeries("PK-200"),
+      "JM-200": updatedSeries("JM-200"),
+    };
+    const forecastFor = (sku: Sku): JanuaryForecast => {
+      const evaluation = evaluateProduct(
+        PRODUCTS[sku],
+        nextSeries[sku],
+        alpha,
+        beta,
+      );
+      return {
+        actual: actuals[sku],
+        method: evaluation.winner.method,
+        forecast: Math.round(evaluation.winnerForecast),
+      };
+    };
+
+    setSeries(nextSeries);
+    if (!hasDecemberSales) {
+      setMonths((current) => [...current, "Dec-26"]);
+    }
+    setJanuaryForecasts({
+      "CH-50": forecastFor("CH-50"),
+      "PK-200": forecastFor("PK-200"),
+      "JM-200": forecastFor("JM-200"),
+    });
   }
 
   function resetData() {
@@ -341,6 +384,8 @@ export function DemandInventoryInsights() {
       "JM-200": PRODUCTS["JM-200"].opening,
     });
     setMonths([...BASE_MONTHS]);
+    setDecemberSales({ "CH-50": "", "PK-200": "", "JM-200": "" });
+    setJanuaryForecasts(null);
     setStatus("");
   }
 
@@ -370,12 +415,14 @@ export function DemandInventoryInsights() {
   const maxHolt = Math.max(...active.grid.flat().map((cell) => cell.mape));
   const productSkus = Object.keys(PRODUCTS) as Sku[];
   const formatMoney = (value: number) => `₹${value.toLocaleString("en-IN")}`;
+  const formatUnitMoney = (value: number) =>
+    `₹${value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const inputRows: { label: string; values: Record<Sku, string> }[] = [
     { label: "Annual demand (units)", values: { "CH-50": evaluations["CH-50"].annual.toLocaleString("en-IN"), "PK-200": evaluations["PK-200"].annual.toLocaleString("en-IN"), "JM-200": evaluations["JM-200"].annual.toLocaleString("en-IN") } },
     { label: "Daily demand (units/day)", values: { "CH-50": evaluations["CH-50"].daily.toFixed(2), "PK-200": evaluations["PK-200"].daily.toFixed(2), "JM-200": evaluations["JM-200"].daily.toFixed(2) } },
     { label: "Ordering / setup cost per batch (₹)", values: { "CH-50": formatMoney(PRODUCTS["CH-50"].setup), "PK-200": formatMoney(PRODUCTS["PK-200"].setup), "JM-200": formatMoney(PRODUCTS["JM-200"].setup) } },
-    { label: "Unit production cost (₹)", values: { "CH-50": formatMoney(PRODUCTS["CH-50"].cost), "PK-200": formatMoney(PRODUCTS["PK-200"].cost), "JM-200": formatMoney(PRODUCTS["JM-200"].cost) } },
-    { label: "Holding cost per unit per year (₹)", values: { "CH-50": formatMoney(evaluations["CH-50"].holdingCostPerUnit), "PK-200": formatMoney(evaluations["PK-200"].holdingCostPerUnit), "JM-200": formatMoney(evaluations["JM-200"].holdingCostPerUnit) } },
+    { label: "Unit production cost (₹)", values: { "CH-50": formatUnitMoney(PRODUCTS["CH-50"].cost), "PK-200": formatUnitMoney(PRODUCTS["PK-200"].cost), "JM-200": formatUnitMoney(PRODUCTS["JM-200"].cost) } },
+    { label: "Holding cost per unit per year (₹)", values: { "CH-50": formatUnitMoney(evaluations["CH-50"].holdingCostPerUnit), "PK-200": formatUnitMoney(evaluations["PK-200"].holdingCostPerUnit), "JM-200": formatUnitMoney(evaluations["JM-200"].holdingCostPerUnit) } },
     { label: "Lead time (days)", values: { "CH-50": "7", "PK-200": "10", "JM-200": "10" } },
     { label: "Shelf life (days)", values: { "CH-50": "90", "PK-200": "180", "JM-200": "180" } },
     { label: "Service level Z (95%)", values: { "CH-50": "1.65", "PK-200": "1.65", "JM-200": "1.65" } },
@@ -383,8 +430,9 @@ export function DemandInventoryInsights() {
     { label: "RMSE of selected forecast (units/month)", values: { "CH-50": evaluations["CH-50"].winner.rmse.toFixed(2), "PK-200": evaluations["PK-200"].winner.rmse.toFixed(2), "JM-200": evaluations["JM-200"].winner.rmse.toFixed(2) } },
     { label: "Max share of shelf life a batch may take to sell", values: { "CH-50": "50%", "PK-200": "50%", "JM-200": "50%" } },
     { label: "Periodic review interval T (days)", values: { "CH-50": "30", "PK-200": "30", "JM-200": "30" } },
+    { label: "Opening stock (units)", values: { "CH-50": PRODUCTS["CH-50"].opening.toLocaleString("en-IN"), "PK-200": PRODUCTS["PK-200"].opening.toLocaleString("en-IN"), "JM-200": PRODUCTS["JM-200"].opening.toLocaleString("en-IN") } },
   ];
-  const comparisonRows: {
+  const baselinePolicyRows: {
     label: string;
     value: (policy: InventoryPolicy) => string;
   }[] = [
@@ -710,6 +758,18 @@ export function DemandInventoryInsights() {
                 <p>Update stock on hand to check if you need to order</p>
               </div>
             </div>
+            <div className={styles.stockProductButtons} role="group" aria-label="Choose a product for its stock policy">
+              {productSkus.map((sku) => (
+                <button
+                  type="button"
+                  key={sku}
+                  aria-pressed={activeSku === sku}
+                  onClick={() => selectSku(sku)}
+                >
+                  {sku === "CH-50" ? "Potato chips" : sku === "PK-200" ? "Pickle" : "Jam"}
+                </button>
+              ))}
+            </div>
             <div className={`${styles.stockBanner} ${isOrderNow ? styles.orderNow : styles.stockFine}`}>
               <PackageCheck size={18} />
               {isOrderNow ? "Order now — stock is at or below reorder point" : `You're fine for ${Math.max(0, daysCover)} days`}
@@ -749,13 +809,58 @@ export function DemandInventoryInsights() {
         <section className={styles.policySection}>
           <div className={styles.cardHeading}>
             <div>
-              <h2>Baseline vs Optimised</h2>
-              <p>All spreadsheet inputs and policy calculations for all three products</p>
+              <h2>Inventory Policy</h2>
+              <p>Workbook inputs and baseline EOQ policy for all three products</p>
             </div>
           </div>
           <div className={styles.card}>
             <div className={styles.cardHeading}>
-              <h3>Inputs &amp; planning assumptions</h3>
+              <h3>Inventory policy summary</h3>
+            </div>
+            <div className={styles.tableScroll}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>SKU</th>
+                    <th>Product</th>
+                    <th>Annual Demand, latest 12 months (units)</th>
+                    <th>Daily Demand</th>
+                    <th>Unit Cost (₹)</th>
+                    <th>Annual Holding Cost/unit (₹)</th>
+                    <th>Order/Setup Cost (₹)</th>
+                    <th>EOQ (units)</th>
+                    <th>Safety Stock (units)</th>
+                    <th>Reorder Point (units)</th>
+                    <th>Opening Stock</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {productSkus.map((sku) => {
+                    const product = PRODUCTS[sku];
+                    const evaluation = evaluations[sku];
+                    return (
+                      <tr key={sku}>
+                        <td><strong className={styles.primaryText}>{sku}</strong></td>
+                        <td>{isHindi ? product.nameHi : product.name}</td>
+                        <td>{evaluation.annual.toLocaleString("en-IN")}</td>
+                        <td>{evaluation.daily.toFixed(1)}</td>
+                        <td>{product.cost.toFixed(1)}</td>
+                        <td>{evaluation.holdingCostPerUnit.toFixed(1)}</td>
+                        <td>{product.setup.toFixed(1)}</td>
+                        <td>{evaluation.baseline.q.toFixed(1)}</td>
+                        <td>{evaluation.baseline.ss.toFixed(1)}</td>
+                        <td>{evaluation.baseline.rop.toFixed(1)}</td>
+                        <td>{product.opening}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className={styles.card}>
+            <div className={styles.cardHeading}>
+              <h3>Inputs</h3>
             </div>
             <div className={styles.tableScroll}>
               <table>
@@ -780,32 +885,25 @@ export function DemandInventoryInsights() {
           </div>
           <div className={styles.card}>
             <div className={styles.cardHeading}>
-              <h3>Policy comparison</h3>
+              <h3>Baseline policy</h3>
             </div>
             <div className={styles.tableScroll}>
               <table>
                 <thead>
                   <tr>
-                    <th rowSpan={2}>Item</th>
+                    <th>Item</th>
                     {productSkus.map((sku) => (
-                      <th key={sku} colSpan={2}>{sku} · {isHindi ? PRODUCTS[sku].nameHi : PRODUCTS[sku].name}</th>
+                      <th key={sku}>{sku} · {isHindi ? PRODUCTS[sku].nameHi : PRODUCTS[sku].name}</th>
                     ))}
-                  </tr>
-                  <tr>
-                    {productSkus.flatMap((sku) => [
-                      <th key={`${sku}-baseline`}>Baseline</th>,
-                      <th key={`${sku}-optimised`}>Optimised</th>,
-                    ])}
                   </tr>
                 </thead>
                 <tbody>
-                  {comparisonRows.map((row) => (
+                  {baselinePolicyRows.map((row) => (
                     <tr key={row.label} className={row.label.startsWith("Total annual") ? styles.policyTotal : ""}>
                       <td>{row.label}</td>
-                      {productSkus.flatMap((sku) => [
-                        <td key={`${sku}-baseline`}>{row.value(evaluations[sku].baseline)}</td>,
-                        <td key={`${sku}-optimised`}>{row.value(evaluations[sku].optimised)}</td>,
-                      ])}
+                      {productSkus.map((sku) => (
+                        <td key={sku}>{row.value(evaluations[sku].baseline)}</td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>
@@ -816,24 +914,85 @@ export function DemandInventoryInsights() {
 
         <section className={`${styles.card} ${styles.entryCard}`}>
           <div>
-            <h2>Add this month&apos;s sales</h2>
-            <p>Add a new monthly entry and recalculate the forecast.</p>
+            <h2>Enter December 2026 sales</h2>
+            <p>
+              Enter actual units sold for all three products to calculate
+              January 2027 forecasts. Values update on this page only and
+              aren&apos;t saved to the backend.
+            </p>
           </div>
-          <form onSubmit={saveEntry}>
-            <label>
-              Month
-              <input value={entryMonth} onChange={(event) => setEntryMonth(event.target.value)} />
-            </label>
-            <label>
-              Actual units sold
-              <input type="number" min="0" required placeholder="e.g. 315" value={entryUnits} onChange={(event) => setEntryUnits(event.target.value)} />
-            </label>
+          <form onSubmit={calculateJanuaryForecast}>
+            <div className={styles.salesInputs}>
+              {productSkus.map((sku) => (
+                <label key={sku}>
+                  {sku === "CH-50"
+                    ? "Potato chips (50 g pack)"
+                    : sku === "PK-200"
+                      ? "Pickle (200 g jar)"
+                      : "Jam (200 g jar)"}
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    inputMode="numeric"
+                    placeholder="Units sold"
+                    value={decemberSales[sku]}
+                    onChange={(event) => {
+                      setDecemberSales((current) => ({
+                        ...current,
+                        [sku]: event.target.value,
+                      }));
+                      setJanuaryForecasts(null);
+                      setStatus("");
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
             <div className={styles.entryActions}>
-              <button type="submit" className={styles.saveButton}><UploadCloud size={16} /> Save &amp; Recalculate</button>
+              <button type="submit" className={styles.saveButton}>
+                <BarChart3 size={16} /> Calculate Jan-27 forecast
+              </button>
               <button type="button" onClick={resetData}><RotateCcw size={15} /> Reset</button>
             </div>
             {status && <div className={styles.entryStatus} role="status">{status}</div>}
           </form>
+          {januaryForecasts && (
+            <>
+              <h2>January 2027 forecast</h2>
+              <div className={styles.tableScroll}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Dec-26 actual sales (units)</th>
+                      <th>Winning method</th>
+                      <th>Jan-27 forecast (units)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {productSkus.map((sku) => (
+                      <tr key={sku}>
+                        <td>
+                          <strong className={styles.primaryText}>{sku}</strong>
+                          {" — "}
+                          {sku === "CH-50"
+                            ? "Potato chips (50 g pack)"
+                            : sku === "PK-200"
+                              ? "Pickle (200 g jar)"
+                              : "Jam (200 g jar)"}
+                        </td>
+                        <td>{januaryForecasts[sku].actual.toLocaleString("en-IN")}</td>
+                        <td>{METHOD_NAMES[januaryForecasts[sku].method]}</td>
+                        <td><strong>{januaryForecasts[sku].forecast.toLocaleString("en-IN")}</strong></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </section>
       </div>
     </main>

@@ -515,6 +515,30 @@
   font-weight: 700;
 }
 
+.stockProductButtons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stockProductButtons button {
+  min-height: 40px;
+  border: 1px solid #3d4663;
+  border-radius: 999px;
+  background: #111a35;
+  color: #a1aacd;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stockProductButtons button[aria-pressed="true"] {
+  border-color: #1fb5b0;
+  background: #1fb5b0;
+  color: #00201f;
+}
+
 .stockFine {
   border-color: #1fb5b0;
   background: #003735;
@@ -630,6 +654,16 @@
   gap: 8px;
 }
 
+.salesInputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.salesInputs label {
+  min-width: 0;
+}
+
 .entryCard label {
   color: #a1aacd;
   font-size: 12px;
@@ -730,6 +764,10 @@
 
   .sliders,
   .gaugeGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .salesInputs {
     grid-template-columns: 1fr;
   }
 
