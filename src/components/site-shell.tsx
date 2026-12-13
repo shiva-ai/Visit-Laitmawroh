@@ -209,6 +209,13 @@ export function SiteShell({
             <Link href="/wei-kyllang-trek">Wei Kyllang trek</Link>
             <Link href="/experiences">Village experiences</Link>
             <Link href="/shop">Shop the harvest</Link>
+            <a
+              href="https://docs.google.com/spreadsheets/d/1nLmMMc2ZBGszrfHHh8DNS-gl101xlaUV/preview"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Operations Management workbook <ArrowUpRight size={13} />
+            </a>
           </div>
           <div className="footer-links">
             <span className="eyebrow">Find us</span>
