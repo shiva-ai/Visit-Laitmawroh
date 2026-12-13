@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "@/components/site-link";
 import {
+  BarChart3,
   Check,
   ChevronRight,
   CircleHelp,
@@ -755,6 +756,9 @@ export function OwnerConsole() {
               )}
             </button>
           ))}
+          <Link className="admin-tab" href="/admin/insights">
+            <BarChart3 size={18} /> {isHindi ? "अंतर्दृष्टि" : "Insights"}
+          </Link>
           <div className="admin-help-card">
             <CircleHelp size={18} />
             <p>Need a hand? Your content is saved when you tap Save.</p>
@@ -1024,6 +1028,9 @@ export function OwnerConsole() {
             <Icon size={18} /><span>{isHindi ? hindi : label}</span>
           </button>
         ))}
+        <Link href="/admin/insights">
+          <BarChart3 size={18} /><span>{isHindi ? "अंतर्दृष्टि" : "Insights"}</span>
+        </Link>
       </nav>
       {toast && <div className="admin-toast" role="status"><Check size={17} />{toast}</div>}
     </main>

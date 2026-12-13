@@ -3204,7 +3204,7 @@ button {
     bottom: 0;
     left: 0;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     min-height: 65px;
     padding: 7px 5px calc(7px + env(safe-area-inset-bottom));
     border-top: 1px solid #d8dcd4;
@@ -3212,7 +3212,8 @@ button {
     box-shadow: 0 -7px 20px rgb(11 21 48 / 7%);
   }
 
-  .admin-bottom-nav button {
+  .admin-bottom-nav button,
+  .admin-bottom-nav a {
     display: flex;
     min-width: 0;
     flex-direction: column;
@@ -3226,11 +3227,13 @@ button {
     cursor: pointer;
   }
 
-  .admin-bottom-nav button.is-active {
+  .admin-bottom-nav button.is-active,
+  .admin-bottom-nav a {
     color: var(--green);
   }
 
-  .admin-bottom-nav button span {
+  .admin-bottom-nav button span,
+  .admin-bottom-nav a span {
     overflow: hidden;
     max-width: 100%;
     font-size: 7px;
