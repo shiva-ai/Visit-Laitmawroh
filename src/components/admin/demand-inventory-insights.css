@@ -25,7 +25,6 @@
 .heroMetric,
 .barLabel,
 .tankLabels,
-.optimisedHeading,
 .entryActions {
   display: flex;
 }
@@ -42,7 +41,6 @@
 .titleRow,
 .sectionHeading,
 .cardHeading,
-.optimisedHeading,
 .barLabel,
 .tankLabels {
   align-items: center;
@@ -62,7 +60,6 @@
 }
 
 .ownerBadge,
-.seedBadge,
 .monthBadge,
 .actions button,
 .helpButton,
@@ -76,18 +73,11 @@
 }
 
 .ownerBadge,
-.seedBadge,
 .monthBadge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 7px 12px;
-}
-
-.seedBadge {
-  border-color: rgb(242 182 50 / 40%);
-  background: #412d00;
-  color: #ffdea5;
 }
 
 .actions button,
@@ -214,8 +204,6 @@
 
 .heroGrid,
 .midGrid,
-.bottomGrid,
-.policyGrid,
 .gaugeGrid,
 .sliders {
   display: grid;
@@ -322,11 +310,6 @@
   align-items: stretch;
 }
 
-.bottomGrid {
-  grid-template-columns: 8fr 4fr;
-  align-items: stretch;
-}
-
 .card {
   padding: 18px;
   display: flex;
@@ -377,9 +360,15 @@
   white-space: nowrap;
 }
 
-.card svg {
+.salesChart {
   width: 100%;
   height: auto;
+}
+
+.card svg:not(.salesChart) {
+  width: 1.1em;
+  height: 1.1em;
+  flex: 0 0 auto;
 }
 
 .gridLine {
@@ -605,48 +594,15 @@
   color: #76f6f0;
 }
 
-.policyGrid {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-.policySection h3,
-.policyGrid h3 {
+.policySection h3 {
   margin: 0;
   font-family: "Fraunces", Georgia, serif;
   font-size: 18px;
-}
-
-.optimisedCard {
-  border-color: #1fb5b0;
-}
-
-.optimisedHeading span {
-  border-radius: 999px;
-  background: #f2b632;
-  color: #271900;
-  padding: 6px 10px;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.policyGrid dl {
-  margin: 0;
-  border-top: 1px solid #262f4c;
-  padding-top: 10px;
-}
-
-.policyGrid dl div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 5px 0;
-  color: #a1aacd;
-  font-size: 12px;
-}
-
-.policyGrid dd {
-  margin: 0;
   color: #f7f3ea;
+}
+
+.policyTotal {
+  color: #76f6f0;
   font-weight: 700;
 }
 
@@ -719,8 +675,7 @@
   }
 
   .heroGrid,
-  .midGrid,
-  .bottomGrid {
+  .midGrid {
     grid-template-columns: 1fr;
   }
 
@@ -760,7 +715,6 @@
     font-size: 36px;
   }
 
-  .policyGrid,
   .sliders,
   .gaugeGrid {
     grid-template-columns: 1fr;

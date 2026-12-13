@@ -37,6 +37,22 @@ type Product = {
   opening: number;
 };
 
+type InventoryPolicy = {
+  q: number;
+  ss: number;
+  rop: number;
+  batchesPerYear: number;
+  daysToSellBatch: number;
+  shelfLifeFeasible: boolean;
+  annualOrderingCost: number;
+  annualCycleStockHolding: number;
+  annualSafetyStockHolding: number;
+  totalAnnualCost: number;
+  averageInventory: number;
+  averageInventoryValue: number;
+  inventoryTurns: number;
+};
+
 const BASE_MONTHS = [
   "Dec-25",
   "Jan-26",
@@ -176,17 +192,49 @@ function evaluateProduct(product: Product, series: number[], alpha: number, beta
   );
   const baselineSs = 1.65 * sd * Math.sqrt(product.lead / 30);
   const baselineRop = daily * product.lead + baselineSs;
-  const baselineCost =
-    (annual / eoq) * product.setup +
-    (eoq / 2 + baselineSs) * holding;
-  const maxBatch = 0.5 * product.shelf * daily;
+  const maxBatch = Math.floor(0.5 * product.shelf * daily);
   const optimisedQ = Math.min(eoq, maxBatch);
   const optimisedSs =
     1.65 * winner.rmse * Math.sqrt(product.lead / 30);
   const optimisedRop = daily * product.lead + optimisedSs;
-  const optimisedCost =
-    (annual / optimisedQ) * product.setup +
-    (optimisedQ / 2 + optimisedSs) * holding;
+
+  function makePolicy(
+    qValue: number,
+    safetyStockValue: number,
+    reorderPointValue: number,
+  ): InventoryPolicy {
+    const q = Math.round(qValue);
+    const safetyStock = Math.round(safetyStockValue);
+    const reorderPoint = Math.round(reorderPointValue);
+    const batchesPerYear = annual / q;
+    const daysToSellBatch = q / daily;
+    const annualOrderingCost = Math.round(batchesPerYear * product.setup);
+    const annualCycleStockHolding = Math.round((q / 2) * holding);
+    const annualSafetyStockHolding = Math.round(safetyStock * holding);
+    const averageInventory = q / 2 + safetyStock;
+    const totalAnnualCost = Math.round(
+      (annual / q) * product.setup + averageInventory * holding,
+    );
+
+    return {
+      q,
+      ss: safetyStock,
+      rop: reorderPoint,
+      batchesPerYear,
+      daysToSellBatch,
+      shelfLifeFeasible: daysToSellBatch <= 0.5 * product.shelf,
+      annualOrderingCost,
+      annualCycleStockHolding,
+      annualSafetyStockHolding,
+      totalAnnualCost,
+      averageInventory,
+      averageInventoryValue: Math.round(averageInventory * product.cost),
+      inventoryTurns: annual / averageInventory,
+    };
+  }
+
+  const baseline = makePolicy(eoq, baselineSs, baselineRop);
+  const optimised = makePolicy(optimisedQ, optimisedSs, optimisedRop);
 
   const grid: { a: number; b: number; mape: number }[][] = [];
   let bestHolt = { a: 0.5, b: 0.3, mape: Number.POSITIVE_INFINITY };
@@ -216,20 +264,10 @@ function evaluateProduct(product: Product, series: number[], alpha: number, beta
     winnerForecast,
     annual,
     daily,
-    baseline: {
-      q: Math.round(eoq),
-      ss: Math.round(baselineSs),
-      rop: Math.round(baselineRop),
-      cost: Math.round(baselineCost),
-      days: eoq / daily,
-    },
-    optimised: {
-      q: Math.round(optimisedQ),
-      ss: Math.round(optimisedSs),
-      rop: Math.round(optimisedRop),
-      cost: Math.round(optimisedCost),
-      savings: Math.max(0, Math.round(baselineCost - optimisedCost)),
-    },
+    monthlyStdDev: sd,
+    holdingCostPerUnit: holding,
+    baseline,
+    optimised,
     grid,
     bestHolt,
   };
@@ -255,7 +293,6 @@ export function DemandInventoryInsights() {
   const [entryMonth, setEntryMonth] = useState("Dec-26");
   const [entryUnits, setEntryUnits] = useState("");
   const [status, setStatus] = useState("");
-  const [hasRealEdits, setHasRealEdits] = useState(false);
 
   const evaluations = useMemo(
     () =>
@@ -286,7 +323,6 @@ export function DemandInventoryInsights() {
       [activeSku]: [...current[activeSku], units],
     }));
     setMonths((current) => [...current, entryMonth.trim() || "Dec-26"]);
-    setHasRealEdits(true);
     setStatus(`Updated ${units} units for ${activeSku} (${entryMonth || "Dec-26"}).`);
     setEntryUnits("");
   }
@@ -304,7 +340,6 @@ export function DemandInventoryInsights() {
     });
     setMonths([...BASE_MONTHS]);
     setStatus("");
-    setHasRealEdits(false);
   }
 
   const allValues = [
@@ -331,6 +366,40 @@ export function DemandInventoryInsights() {
 
   const minHolt = Math.min(...active.grid.flat().map((cell) => cell.mape));
   const maxHolt = Math.max(...active.grid.flat().map((cell) => cell.mape));
+  const productSkus = Object.keys(PRODUCTS) as Sku[];
+  const formatMoney = (value: number) => `₹${value.toLocaleString("en-IN")}`;
+  const inputRows: { label: string; values: Record<Sku, string> }[] = [
+    { label: "Annual demand (units)", values: { "CH-50": evaluations["CH-50"].annual.toLocaleString("en-IN"), "PK-200": evaluations["PK-200"].annual.toLocaleString("en-IN"), "JM-200": evaluations["JM-200"].annual.toLocaleString("en-IN") } },
+    { label: "Daily demand (units/day)", values: { "CH-50": evaluations["CH-50"].daily.toFixed(2), "PK-200": evaluations["PK-200"].daily.toFixed(2), "JM-200": evaluations["JM-200"].daily.toFixed(2) } },
+    { label: "Ordering / setup cost per batch (₹)", values: { "CH-50": formatMoney(PRODUCTS["CH-50"].setup), "PK-200": formatMoney(PRODUCTS["PK-200"].setup), "JM-200": formatMoney(PRODUCTS["JM-200"].setup) } },
+    { label: "Unit production cost (₹)", values: { "CH-50": formatMoney(PRODUCTS["CH-50"].cost), "PK-200": formatMoney(PRODUCTS["PK-200"].cost), "JM-200": formatMoney(PRODUCTS["JM-200"].cost) } },
+    { label: "Holding cost per unit per year (₹)", values: { "CH-50": formatMoney(evaluations["CH-50"].holdingCostPerUnit), "PK-200": formatMoney(evaluations["PK-200"].holdingCostPerUnit), "JM-200": formatMoney(evaluations["JM-200"].holdingCostPerUnit) } },
+    { label: "Lead time (days)", values: { "CH-50": "7", "PK-200": "10", "JM-200": "10" } },
+    { label: "Shelf life (days)", values: { "CH-50": "90", "PK-200": "180", "JM-200": "180" } },
+    { label: "Service level Z (95%)", values: { "CH-50": "1.65", "PK-200": "1.65", "JM-200": "1.65" } },
+    { label: "Std. dev. of monthly demand (units)", values: { "CH-50": evaluations["CH-50"].monthlyStdDev.toFixed(2), "PK-200": evaluations["PK-200"].monthlyStdDev.toFixed(2), "JM-200": evaluations["JM-200"].monthlyStdDev.toFixed(2) } },
+    { label: "RMSE of selected forecast (units/month)", values: { "CH-50": evaluations["CH-50"].winner.rmse.toFixed(2), "PK-200": evaluations["PK-200"].winner.rmse.toFixed(2), "JM-200": evaluations["JM-200"].winner.rmse.toFixed(2) } },
+    { label: "Max share of shelf life a batch may take to sell", values: { "CH-50": "50%", "PK-200": "50%", "JM-200": "50%" } },
+    { label: "Periodic review interval T (days)", values: { "CH-50": "30", "PK-200": "30", "JM-200": "30" } },
+  ];
+  const comparisonRows: {
+    label: string;
+    value: (policy: InventoryPolicy) => string;
+  }[] = [
+    { label: "Batch size Q (units)", value: (policy) => policy.q.toLocaleString("en-IN") },
+    { label: "Safety stock (units)", value: (policy) => policy.ss.toLocaleString("en-IN") },
+    { label: "Reorder point (units)", value: (policy) => policy.rop.toLocaleString("en-IN") },
+    { label: "Batches per year", value: (policy) => policy.batchesPerYear.toFixed(1) },
+    { label: "Days to sell one batch", value: (policy) => policy.daysToSellBatch.toFixed(1) },
+    { label: "Shelf-life feasible?", value: (policy) => policy.shelfLifeFeasible ? "Yes" : "No" },
+    { label: "Annual ordering / setup cost (₹)", value: (policy) => formatMoney(policy.annualOrderingCost) },
+    { label: "Annual cycle-stock holding cost (₹)", value: (policy) => formatMoney(policy.annualCycleStockHolding) },
+    { label: "Annual safety-stock holding cost (₹)", value: (policy) => formatMoney(policy.annualSafetyStockHolding) },
+    { label: "Total annual inventory cost (₹)", value: (policy) => formatMoney(policy.totalAnnualCost) },
+    { label: "Average inventory (units)", value: (policy) => Math.round(policy.averageInventory).toLocaleString("en-IN") },
+    { label: "Average inventory value (₹)", value: (policy) => formatMoney(policy.averageInventoryValue) },
+    { label: "Inventory turns per year", value: (policy) => policy.inventoryTurns.toFixed(1) },
+  ];
 
   return (
     <main
@@ -343,12 +412,6 @@ export function DemandInventoryInsights() {
             <div className={styles.badges}>
               <span className={styles.ownerBadge}>
                 <LockKeyhole size={14} /> Owner only • /admin/insights
-              </span>
-              <span className={styles.seedBadge}>
-                <Sparkles size={14} />
-                {hasRealEdits
-                  ? "Sales entries updated in this session."
-                  : "Illustrative data. Replace with real sales."}
               </span>
             </div>
             <div className={styles.actions}>
@@ -503,7 +566,7 @@ export function DemandInventoryInsights() {
                 <span><i className={styles.jam} /> Jam</span>
               </div>
             </div>
-            <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} role="img" aria-label="Sales history for all products">
+            <svg className={styles.salesChart} viewBox={`0 0 ${chartWidth} ${chartHeight}`} role="img" aria-label="Sales history for all products">
               {[0, chartMax / 2, chartMax].map((value) => (
                 <g key={value}>
                   <line x1={chartLeft} y1={yAt(value)} x2={chartWidth - chartRight} y2={yAt(value)} className={styles.gridLine} />
@@ -672,97 +735,95 @@ export function DemandInventoryInsights() {
           </section>
         </div>
 
-        <section className={styles.card}>
+        <section className={styles.policySection}>
           <div className={styles.cardHeading}>
             <div>
-              <h2>Inventory policy</h2>
-              <p>Annual demand, EOQ, safety stock &amp; reorder point across all SKUs</p>
+              <h2>Baseline vs Optimised</h2>
+              <p>All spreadsheet inputs and policy calculations for all three products</p>
             </div>
           </div>
-          <div className={styles.tableScroll}>
-            <table>
-              <thead>
-                <tr>
-                  <th>SKU</th><th>Product</th><th>Annual demand</th><th>Daily demand</th><th>Unit cost</th><th>EOQ</th><th>Safety stock</th><th>Reorder point</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(Object.keys(PRODUCTS) as Sku[]).map((sku) => {
-                  const evaluation = evaluations[sku];
-                  return (
-                    <tr key={sku} className={sku === activeSku ? styles.selectedRow : ""}>
-                      <td><strong className={styles.primaryText}>{sku}</strong></td>
-                      <td>{isHindi ? PRODUCTS[sku].nameHi : PRODUCTS[sku].name}</td>
-                      <td>{evaluation.annual}</td>
-                      <td>{evaluation.daily.toFixed(1)}</td>
-                      <td>₹{PRODUCTS[sku].cost}</td>
-                      <td>{evaluation.baseline.q}</td>
-                      <td>{evaluation.baseline.ss}</td>
-                      <td><strong>{evaluation.baseline.rop}</strong></td>
+          <div className={styles.card}>
+            <div className={styles.cardHeading}>
+              <h3>Inputs &amp; planning assumptions</h3>
+            </div>
+            <div className={styles.tableScroll}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    {productSkus.map((sku) => (
+                      <th key={sku}>{sku} · {isHindi ? PRODUCTS[sku].nameHi : PRODUCTS[sku].name}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {inputRows.map((row) => (
+                    <tr key={row.label}>
+                      <td>{row.label}</td>
+                      {productSkus.map((sku) => <td key={sku}>{row.values[sku]}</td>)}
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className={styles.card}>
+            <div className={styles.cardHeading}>
+              <h3>Policy comparison</h3>
+            </div>
+            <div className={styles.tableScroll}>
+              <table>
+                <thead>
+                  <tr>
+                    <th rowSpan={2}>Item</th>
+                    {productSkus.map((sku) => (
+                      <th key={sku} colSpan={2}>{sku} · {isHindi ? PRODUCTS[sku].nameHi : PRODUCTS[sku].name}</th>
+                    ))}
+                  </tr>
+                  <tr>
+                    {productSkus.flatMap((sku) => [
+                      <th key={`${sku}-baseline`}>Baseline</th>,
+                      <th key={`${sku}-optimised`}>Optimised</th>,
+                    ])}
+                  </tr>
+                </thead>
+                <tbody>
+                  {comparisonRows.map((row) => (
+                    <tr key={row.label} className={row.label.startsWith("Total annual") ? styles.policyTotal : ""}>
+                      <td>{row.label}</td>
+                      {productSkus.flatMap((sku) => [
+                        <td key={`${sku}-baseline`}>{row.value(evaluations[sku].baseline)}</td>,
+                        <td key={`${sku}-optimised`}>{row.value(evaluations[sku].optimised)}</td>,
+                      ])}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
 
-        <div className={styles.bottomGrid}>
-          <section className={styles.policySection}>
-            <div className={styles.cardHeading}>
-              <div>
-                <h2>Baseline vs Optimised</h2>
-                <p>Batch capped at 50% of shelf life so stock never spoils</p>
-              </div>
+        <section className={`${styles.card} ${styles.entryCard}`}>
+          <div>
+            <h2>Add this month&apos;s sales</h2>
+            <p>Add a new monthly entry and recalculate the forecast.</p>
+          </div>
+          <form onSubmit={saveEntry}>
+            <label>
+              Month
+              <input value={entryMonth} onChange={(event) => setEntryMonth(event.target.value)} />
+            </label>
+            <label>
+              Actual units sold
+              <input type="number" min="0" required placeholder="e.g. 315" value={entryUnits} onChange={(event) => setEntryUnits(event.target.value)} />
+            </label>
+            <div className={styles.entryActions}>
+              <button type="submit" className={styles.saveButton}><UploadCloud size={16} /> Save &amp; Recalculate</button>
+              <button type="button" onClick={resetData}><RotateCcw size={15} /> Reset</button>
             </div>
-            <div className={styles.policyGrid}>
-              <article className={styles.card}>
-                <h3>Baseline (EOQ)</h3>
-                <dl>
-                  <div><dt>Batch size</dt><dd>{active.baseline.q} units</dd></div>
-                  <div><dt>Safety stock</dt><dd>{active.baseline.ss} units</dd></div>
-                  <div><dt>Reorder point</dt><dd>{active.baseline.rop} units</dd></div>
-                  <div><dt>Days to sell batch</dt><dd>{active.baseline.days.toFixed(1)} days</dd></div>
-                  <div><dt>Annual inventory cost</dt><dd>₹{active.baseline.cost.toLocaleString()}</dd></div>
-                </dl>
-              </article>
-              <article className={`${styles.card} ${styles.optimisedCard}`}>
-                <div className={styles.optimisedHeading}>
-                  <h3>Optimised Policy</h3>
-                  {active.optimised.savings > 0 && <span>Saves ₹{active.optimised.savings}/yr</span>}
-                </div>
-                <dl>
-                  <div><dt>Batch size</dt><dd>{active.optimised.q} units</dd></div>
-                  <div><dt>Safety stock</dt><dd>{active.optimised.ss} units</dd></div>
-                  <div><dt>Reorder point</dt><dd>{active.optimised.rop} units</dd></div>
-                  <div><dt>Annual inventory cost</dt><dd>₹{active.optimised.cost.toLocaleString()}</dd></div>
-                </dl>
-              </article>
-            </div>
-          </section>
-
-          <section className={`${styles.card} ${styles.entryCard}`}>
-            <div>
-              <h2>Add this month&apos;s sales</h2>
-              <p>Add a new monthly entry and recalculate the forecast.</p>
-            </div>
-            <form onSubmit={saveEntry}>
-              <label>
-                Month
-                <input value={entryMonth} onChange={(event) => setEntryMonth(event.target.value)} />
-              </label>
-              <label>
-                Actual units sold
-                <input type="number" min="0" required placeholder="e.g. 315" value={entryUnits} onChange={(event) => setEntryUnits(event.target.value)} />
-              </label>
-              <div className={styles.entryActions}>
-                <button type="submit" className={styles.saveButton}><UploadCloud size={16} /> Save &amp; Recalculate</button>
-                <button type="button" onClick={resetData}><RotateCcw size={15} /> Reset</button>
-              </div>
-              {status && <div className={styles.entryStatus} role="status">{status}</div>}
-            </form>
-          </section>
-        </div>
+            {status && <div className={styles.entryStatus} role="status">{status}</div>}
+          </form>
+        </section>
       </div>
     </main>
   );
